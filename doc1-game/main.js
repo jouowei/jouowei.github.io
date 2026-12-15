@@ -91,20 +91,21 @@
       const c = R.CASES[h.id];
       const pct = r0(((h.value - h.cost) / h.cost) * 100);
       const known = h.revealed || S.diff === 'easy';
-      const tag = known ? `<span class="tag ${c.truth}">${TRUTH[c.truth]}</span>` : '<span class="tag hidden">未揭曉</span>';
-      return `<li class="t-${known ? c.truth : 'hidden'}"><span class="nm">${c.name}</span><span class="v"><span class="val">${f1(h.value)}</span> <span class="${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}">${sgn(pct)}%</span></span>${tag}</li>`;
+      const tag = h.broken ? '<span class="tag trap">瓶頸已解除</span>' : known ? `<span class="tag ${c.truth}">${TRUTH[c.truth]}</span>` : '<span class="tag hidden">未揭曉</span>';
+      return `<li class="t-${h.broken ? 'trap' : known ? c.truth : 'hidden'}"><span class="nm">${c.name}</span><span class="v"><span class="val">${f1(h.value)}</span> <span class="${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}">${sgn(pct)}%</span></span>${tag}</li>`;
     }).join('') : '<li class="empty">手上還沒有股票，只有現金。</li>';
   }
 
   // ── 報紙 ──
   const SECTION_BY_SQ = { chance: '機會・市場版', fate: '命運專欄', earn: '財報版', cb: '央行・利率版', bank: '銀行', start: '發薪日' };
   const holdingOf = (S, uid) => S.holdings.find((h) => h.uid === uid);
-  const tplOf = (p) => (p.right === 'hold' ? R.HOLD_RIGHT.find((x) => x.id === p.tpl) : Object.values(R.SELL_RIGHT).find((x) => x.id === p.tpl));
+  const tplOf = (p) => R.TPL(p.tpl);
+  const isExit = (id) => R.EXIT_GOOD.some((x) => x.id === id);
   const clueHTML = (clues) => clues.map(([kind, text], i) => `<p data-kind="${kind}"${i === 0 ? ' class="lead"' : ''}>${svg(`c-${kind}`)}${stop(text)}</p>`).join('');
   const quoteHTML = (k) => `<blockquote class="q">${R.RULES[k].quote}<cite>${R.RULES[k].where}</cite></blockquote>`;
   const revealHTML = (id) => {
     const c = R.CASES[id];
-    return `<div class="reveal"><h4>真相揭曉：${c.name} <span class="tag ${c.truth}">${TRUTH[c.truth]}</span></h4><p>${c.lesson}</p>${quoteHTML(c.rules[0])}</div>`;
+    return `<div class="reveal"><h4>真相揭曉：${c.name} <span class="tag ${c.truth}">${TRUTH[c.truth]}</span></h4><p>${c.lesson}</p><details><summary>DOC-1 原文：${R.RULES[c.rules[0]].title}</summary>${quoteHTML(c.rules[0])}</details></div>`;
   };
   const linesHTML = (lines) => (lines.length ? `<ul class="lines">${lines.map((l) => `<li class="${l.kind}">${l.text}</li>`).join('')}</ul>` : '');
 
@@ -117,7 +118,7 @@
         head: c.head,
         deck: `<b>${c.name}</b>｜${c.sub}${p.tip ? '　朋友說：「這檔一定漲，相信我。」' : ''}`,
         body: clueHTML(c.clues),
-        ask: `要不要買？買多大？<small>重押 ${R.sizeFor(S, 'big')} 萬・小試 ${R.sizeFor(S, 'small')} 萬・放過不花錢。公司的真相，要等事件發生那天才揭曉。</small>`,
+        ask: `要不要買？買多大？<small>重押 ${R.sizeFor(S, 'big')} 萬・小試 ${R.sizeFor(S, 'small')} 萬・放過不花錢。買進後幾天內會有它的後續新聞，判斷完真相就揭曉。</small>`,
       };
     }
     if (p.type === 'stock') {
@@ -127,11 +128,11 @@
       const c = R.CASES[id];
       const pct = h ? r0(((h.value - h.cost) / h.cost) * 100) : 0;
       return {
-        section: '個股新聞・你的持股',
+        section: p.followup ? '個股後續・你買的這一檔' : '個股新聞・你的持股',
         head: tpl.head.replace('{n}', c.name),
-        deck: h ? `你持有 <b>${c.name}</b>：成本 ${f1(h.cost)} 萬，現值 ${f1(h.value)} 萬（${sgn(pct)}%）` : `你持有過 <b>${c.name}</b>`,
+        deck: h ? `你在第 ${h.day} 天買進 <b>${c.name}</b>：成本 ${f1(h.cost)} 萬，現值 ${f1(h.value)} 萬（${sgn(pct)}%）` : `你持有過 <b>${c.name}</b>`,
         body: clueHTML(tpl.clues),
-        ask: '續抱，還是賣出？<small>先分清楚：動的是情緒，還是物理？</small>',
+        ask: '續抱，還是賣出？<small>先分清楚：動的是情緒，還是物理？判斷完，這家公司的真相當場揭曉。</small>',
       };
     }
     if (p.type === 'panic') {
@@ -185,7 +186,7 @@
       return `<div class="verdict ${missed ? 'neutral' : v}"><span>${label}</span><span class="hintnote">入門：馬上公布真相</span></div><div class="chips">${chip}${c.rules.map((k) => `<span class="chip">${R.RULES[k].title}</span>`).join('')}</div>${linesHTML(L.lines)}${revealHTML(d.id)}`;
     }
     if (d.type === 'company') {
-      const note = d.action === 'pass' ? '你沒買。這家公司的真相，收盤後在結算表上揭曉。' : '已經買進。它是收費站還是陷阱，要等信用收緊、新產能、政策翻轉或財報那天才知道。';
+      const note = d.action === 'pass' ? '你沒買。這家公司的真相，收盤後在結算表上揭曉。' : '已經買進。幾天內會有它的後續新聞；判斷完續抱或賣出，真相就揭曉。';
       return `<div class="verdict neutral"><span>${VERDICT.neutral}</span></div><div class="chips">${chip}</div>${linesHTML(L.lines)}<p>${note}</p>`;
     }
     let lesson = '', quotes = '', extra = '';
@@ -193,7 +194,7 @@
       const tpl = tplOf(d);
       lesson = tpl.lesson;
       quotes = quoteHTML((tpl.rules || R.CASES[entry.id].rules)[0]);
-      if (d.right === 'sell' && entry?.id) extra = revealHTML(entry.id);
+      if (entry?.id) extra = (isExit(d.tpl) ? '<p class="also">買進時它確實是收費站，你當初沒有買錯；是瓶頸變了。</p>' : '') + revealHTML(entry.id);
     } else if (d.type === 'panic') { lesson = PANIC_LESSON[d.action]; quotes = quoteHTML('K7'); }
     else if (d.type === 'ruin') { lesson = R.RUIN[d.key].lesson; quotes = quoteHTML('K8'); }
     else { lesson = LOAN_LESSON[d.action]; quotes = quoteHTML('K13'); }
@@ -218,7 +219,15 @@
     if (S.stage === 'decide') {
       art = articleFor(S, S.pending);
       ask = art.ask;
-      if (L.day === S.day && L.lines.length) resultHTML = linesHTML(L.lines);
+      if (L.day === S.day) {
+        if (L.after && L.chained) {
+          const v = S.history[S.history.length - 1]?.verdict;
+          const tag = L.decision.type === 'company' ? '' : `<span class="vtag ${v}">${VERDICT[v]}</span>`;
+          resultHTML = `<p class="also earlier1"><b>剛才：</b>${L.lines.map((l) => l.text).join(' ')}${tag}</p><p class="also"><b>接著，你的持股有後續新聞：</b></p>`;
+        }
+        else if (L.followup && (L.head || L.hits.length)) resultHTML = `<div class="earlier"><p class="also"><b>今天的另一則新聞：</b>${L.head || L.title}</p>${hitsHTML(L)}${linesHTML(L.lines)}${L.hits.filter((h) => h.truth).map((h) => revealHTML(h.id)).join('')}</div>`;
+        else if (L.lines.length) resultHTML = linesHTML(L.lines);
+      }
     } else if (L.after) {
       const entry = S.history[S.history.length - 1];
       art = articleFor(S, L.decision, entry);
@@ -264,13 +273,16 @@
     const p = S.pending;
     const up = (x) => Math.ceil(x + 0.2), dn = (x) => -Math.ceil(x + 0.2);   // 往外取整，預覽一定涵蓋實際
     const call = S.debt > 0 ? R.holdVal(S) * 0.12 : 0;                        // 借了錢：可能被強制平倉的折價
+    const last = S.day >= R.DAYS;                                               // 最後一天：做完決定就收盤估值（收費站 +30%、陷阱 −30%）
+    const fin = last ? R.holdVal(S) * 0.3 : 0;
+    const out = (lo, hi, extra = 0) => [dn(lo + fin + extra), up(hi + fin + extra)];
     switch (id) {
-      case 'big': case 'small': { const a = R.sizeFor(S, id); return [dn(a * 0.6), up(a * 0.45)]; }
-      case 'hold': { const v = holdingOf(S, p.hid)?.value || 0; return [dn(v * 0.5 + call), up(v * 0.3)]; }
-      case 'holdall': { const v = R.holdVal(S); return [dn(v * 0.3), up(v * 0.35)]; }
+      case 'big': case 'small': { const a = R.sizeFor(S, id); return out(a * 0.6, a * 0.45, last ? a * 0.3 : 0); }
+      case 'hold': { const v = holdingOf(S, p.hid)?.value || 0; return out(v * 0.5 + call, v * 0.3); }
+      case 'holdall': { const v = R.holdVal(S); return out(v * 0.3, v * 0.35); }
       case 'accept': return [dn((S.cash + R.holdVal(S)) * 0.9), 5];
-      case 'borrow': return [dn(p.amount * 0.6), up(p.amount * 0.3)];
-      default: return [0, 0];
+      case 'borrow': return out(p.amount * 0.6, p.amount * 0.3);
+      default: return last ? out(0, 0) : [0, 0];
     }
   }
   function previewHTML(S, id) {
@@ -341,6 +353,7 @@
     $('modelabel').textContent = `${mode === 'daily' ? '今日挑戰' : '自由練習'}・${R.DIFFS[S.diff].name}`;
     const meter = $('networth');
     meter.dataset.gaTarget = S.win;
+    meter.dataset.gaDue = R.DAYS;
     meter.dataset.gaThreshold = S.lose;
     document.querySelector('#networth .target').textContent = `／目標 ${S.win}`;
     document.querySelector('#networth .mark.lose').style.left = `${(S.lose / 300) * 100}%`;
@@ -412,7 +425,7 @@
     } else { cause.textContent = ''; delete cause.dataset.gaCause; }
     let lesson = '';
     if (S.final && S.final.lines.length) {
-      lesson += `<h3>收盤結算：還沒揭曉的持股，照真相結算</h3><table class="hits">${S.final.lines.map((h) => `<tr><td>${R.CASES[h.id].name} <span class="tag ${R.CASES[h.id].truth}">${TRUTH[R.CASES[h.id].truth]}</span></td><td class="p ${h.pct > 0 ? 'up' : 'down'}">${sgn(h.pct)}%</td></tr>`).join('')}</table>`;
+      lesson += `<h3>收盤估值：市場把收費站剩下的租算進去</h3><table class="hits">${S.final.lines.map((h) => `<tr><td>${R.CASES[h.id].name} ${h.broken ? '<span class="tag trap">瓶頸已解除</span>' : `<span class="tag ${R.CASES[h.id].truth}">${TRUTH[R.CASES[h.id].truth]}</span>`}</td><td class="p ${h.pct > 0 ? 'up' : 'down'}">${sgn(h.pct)}%</td></tr>`).join('')}</table>`;
     }
     if (status === 'lost' && S.last) {
       const L = S.last;
@@ -496,6 +509,11 @@
       }
     }
   });
+  for (const b of document.querySelectorAll('.diffs .diff')) {
+    const d = R.DIFFS[b.dataset.diff];
+    b.innerHTML = `${d.name}<small>到 ${d.win} 萬・跌到 ${d.lose} 出局${b.dataset.diff === 'easy' ? '・決定後馬上公布真相' : ''}</small>`;
+  }
+  for (const b of document.querySelectorAll('.enddiffs .diff')) b.textContent = `${R.DIFFS[b.dataset.diff].name} ${R.DIFFS[b.dataset.diff].win}`;
   setMode(mode);
   setDiff(diff);
   K.api.reset(Number(params.get('seed')) || seedFor(mode));

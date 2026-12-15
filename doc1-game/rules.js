@@ -5,13 +5,13 @@
 (() => {
   const T = (typeof window !== 'undefined' && window.GA_TUNE) || {};
   const START = 100;
-  const DAYS = 24;
+  const DAYS = T.days ?? 36;
   // 難度只改兩條線：過關線（撐完 24 天時淨值要到多少）與出局線（淨值跌到多少就出局）。
   // 牌組、事件與每一張牌的對錯都不變，所以同一天的今日挑戰，三種難度翻到的是同一副牌。
   const DIFFS = {
-    easy: { name: '入門', win: T.easyWin ?? 140, lose: 30 },
-    normal: { name: '標準', win: T.win ?? 180, lose: 40 },
-    hard: { name: '高手', win: T.hardWin ?? 200, lose: 50 },
+    easy: { name: '入門', win: T.easyWin ?? 130, lose: 30 },
+    normal: { name: '標準', win: T.win ?? 160, lose: 40 },
+    hard: { name: '高手', win: T.hardWin ?? 190, lose: 50 },
   };
   let nextDiff = (typeof window !== 'undefined' && window.GA_DIFF) || 'normal';
   const LOSE_AT = DIFFS.normal.lose;
@@ -309,6 +309,22 @@
       lesson: '收不到租的公司，毛利會先說實話。論點錯了（出場卡第一行），就該走。' },
   };
 
+  // 收費站也會變：買進時是對的，之後瓶頸解除（DOC-1 出場只認三條件：供給追上、需求被繞過、需求消失）
+  const EXIT_GOOD = [
+    { id: 'catchup', head: '{n}　對手新廠提前一年量產', shock: 0.95, rules: ['K6'],
+      clues: [['supply', '兩家對手的新產線比預期早一年量產'], ['time', '交期從 40 週縮到 10 週'], ['price', '報價三年來第一次下調'], ['crowd', '公司說「我們的品質仍然領先」']],
+      lesson: '買進時它確實是收費站，但瓶頸不是永久的。對手量產、交期縮短、報價下調——供給追上需求，三個出場條件之一。位置對過，不代表永遠對：賣出。' },
+    { id: 'bypass', head: '{n}　三大客戶改用新架構', shock: 0.95, rules: ['K6'],
+      clues: [['net', '最大的三家客戶宣布，下一代產品改用另一種架構，不再需要它的零件'], ['payer', '客戶本業照樣賺錢，只是錢不再付給它'], ['supply', '它的產能利用率開始下滑'], ['crowd', '分析師說「舊產品還能賣好幾年」']],
+      lesson: '付錢的人還很有錢，只是不再付給它——需求被繞過，三個出場條件之一。收費站旁邊開了新路：賣出。' },
+    { id: 'vanish', head: '{n}　終端需求一季掉三成', shock: 0.95, rules: ['K6'],
+      clues: [['payer', '終端客戶砍單三成，而且是本業真的賺不到錢'], ['supply', '同業庫存堆到半年'], ['margin', '它的報價開始跟著讓步'], ['crowd', '公司說「下半年就會回溫」']],
+      lesson: '需求本身消失了，不是情緒——三個出場條件之一。路上沒車了，收費站就收不到錢：賣出。' },
+  ];
+  const ALL_TPL = [...HOLD_RIGHT, ...Object.values(SELL_RIGHT), ...EXIT_GOOD];
+  const TPL = (id) => ALL_TPL.find((x) => x.id === id);
+  const EXIT_P = T.exitP ?? 0.35;   // 收費站在持有期間遇到瓶頸解除的機率
+
   // ── 命運：毀滅機器四種包裝（DOC-1 反面案例庫 R-01～R-04）──
   const RUIN = {
     r1: { name: '營業員的「穩賺」方案', head: '融資加碼熱門股　「錯過再等十年」',
@@ -397,13 +413,39 @@
     S.cash = r1(S.cash);
   }
 
-  // 每天開盤前的漂移：收費站慢慢漲，價格算過頭的慢慢跌
+  // 還在收租的收費站：真相是收費站，而且瓶頸還沒解除
+  const booth = (h) => CASES[h.id].truth === 'good' && !h.broken;
+
+  // 每天開盤前的漂移：收費站慢慢漲，價格算過頭的慢慢跌；瓶頸解除的不再漲
   function drift(S) {
     for (const h of S.holdings) {
       const c = CASES[h.id];
-      if (c.truth === 'good') mult(h, T.drift ?? 1.03);
-      else if (c.exp.includes('priced')) mult(h, 0.985);
+      if (booth(h)) mult(h, T.drift ?? 1.01);
+      else if (!h.broken && c.exp.includes('priced')) mult(h, 0.99);
     }
+  }
+
+  // 每檔持股的後續新聞：買進時就排好日子與內容
+  function planNews(S, h, t) {
+    const c = CASES[h.id];
+    h.newsDay = S.day + t.int(2, 5);
+    if (c.truth === 'good') h.news = t.chance(EXIT_P) ? EXIT_GOOD[t.int(0, EXIT_GOOD.length - 1)].id : HOLD_RIGHT[t.int(0, HOLD_RIGHT.length - 1)].id;
+    else if (c.exp.includes('priced')) h.news = HOLD_RIGHT[t.int(0, HOLD_RIGHT.length - 1)].id;
+    else h.news = SELL_RIGHT[['supply', 'credit', 'policy', 'margin'].find((k) => c.exp.includes(k))].id;
+  }
+  const rightOf = (id) => (HOLD_RIGHT.some((x) => x.id === id) ? 'hold' : 'sell');
+  function startNews(S, h, tplId, followup) {
+    const tpl = TPL(tplId);
+    mult(h, tpl.shock);
+    h.newsDone = true;
+    S.newsDay = S.day;
+    startDecision(S, { type: 'stock', hid: h.uid, tpl: tpl.id, right: rightOf(tpl.id), followup });
+  }
+  // 當天的事做完、沒有別的決定時，排到期的後續新聞（一天最多一則）
+  function dueNews(S) {
+    if (S.stage !== 'roll' || S.settled || S.newsDay === S.day) return;
+    const h = S.holdings.filter((x) => !x.newsDone && x.newsDay <= S.day).sort((a, b) => a.newsDay - b.newsDay)[0];
+    if (h) startNews(S, h, h.news, true);
   }
 
   function settleEvent(S, key, t, ev) {
@@ -412,7 +454,7 @@
       ev.title = '信用收緊'; ev.head = '利差急升　放款人一起收手'; ev.body = '銀行收緊放款、公司債發不出去。靠借來的錢付帳、或自己債務到期的公司首當其衝。';
       for (const h of hs) {
         const c = CASES[h.id];
-        if (c.exp.includes('credit')) { mult(h, T.trap ?? 0.5); reveal(S, h, 'credit'); ev.hits.push({ id: h.id, pct: -50, truth: true }); }
+        if (c.exp.includes('credit')) { const fresh = !h.revealed; mult(h, T.trap ?? 0.5); reveal(S, h, 'credit'); ev.hits.push({ id: h.id, pct: -50, truth: fresh }); }
         else { mult(h, 0.95); ev.hits.push({ id: h.id, pct: -5 }); }
       }
       S.creditTight = 6;
@@ -420,7 +462,7 @@
       ev.title = '新產能投產'; ev.head = '擴產潮開花結果　報價鬆動'; ev.body = '前兩年蓋的新廠同時開出產能，交期縮短、報價鬆動。靠短缺賺錢、或在過熱期進場的公司被打回原形。';
       for (const h of hs) {
         const c = CASES[h.id];
-        if (c.exp.includes('supply')) { mult(h, T.supply ?? 0.6); reveal(S, h, 'supply'); ev.hits.push({ id: h.id, pct: -40, truth: true }); }
+        if (c.exp.includes('supply')) { const fresh = !h.revealed; mult(h, T.supply ?? 0.6); reveal(S, h, 'supply'); ev.hits.push({ id: h.id, pct: -40, truth: fresh }); }
       }
     } else if (key === 'policy') {
       const reversed = t.chance(0.6);
@@ -428,7 +470,7 @@
       ev.body = reversed ? '選舉後新政府宣布重審所有特許與獨家資格。只靠政府一紙資格的公司，牆一夜倒下。' : '選舉後政策延續。只靠法規的公司這次躲過了——但下一次不一定。';
       for (const h of hs) {
         const c = CASES[h.id];
-        if (c.exp.includes('policy')) { mult(h, reversed ? 0.5 : 1.12); if (reversed) reveal(S, h, 'policy'); ev.hits.push({ id: h.id, pct: reversed ? -50 : 12, truth: reversed }); }
+        if (c.exp.includes('policy')) { const fresh = reversed && !h.revealed; mult(h, reversed ? 0.5 : 1.12); if (reversed) reveal(S, h, 'policy'); ev.hits.push({ id: h.id, pct: reversed ? -50 : 12, truth: fresh }); }
       }
     } else if (key === 'euphoria') {
       ev.title = '泡沫狂熱'; ev.head = '「這次不一樣」登上頭版'; ev.body = '散戶開戶數創新高，所有股票一起漲。漲的是情緒，不是物理。';
@@ -437,9 +479,10 @@
       ev.title = '財報季'; ev.head = '財報見真章'; ev.body = '毛利、自由現金流與指引一次攤開。收得到租的公司交出好成績；收不到租的，毛利先說實話。';
       for (const h of hs) {
         const c = CASES[h.id];
-        if (c.truth === 'good') { mult(h, 1.12); reveal(S, h, 'good'); ev.hits.push({ id: h.id, pct: 12, truth: true }); }
-        else if (c.exp.includes('margin')) { mult(h, T.earn ?? 0.7); reveal(S, h, 'margin'); ev.hits.push({ id: h.id, pct: -30, truth: true }); }
-        else if (c.exp.includes('priced')) { mult(h, 0.85); reveal(S, h, 'priced'); ev.hits.push({ id: h.id, pct: -15, truth: true }); }
+        if (booth(h)) { const fresh = !h.revealed; mult(h, 1.12); reveal(S, h, 'good'); ev.hits.push({ id: h.id, pct: 12, truth: fresh }); }
+        else if (h.broken) { mult(h, 0.85); ev.hits.push({ id: h.id, pct: -15 }); }
+        else if (c.exp.includes('margin')) { const fresh = !h.revealed; mult(h, T.earn ?? 0.7); reveal(S, h, 'margin'); ev.hits.push({ id: h.id, pct: -30, truth: fresh }); }
+        else if (c.exp.includes('priced')) { const fresh = !h.revealed; mult(h, 0.85); reveal(S, h, 'priced'); ev.hits.push({ id: h.id, pct: -15, truth: fresh }); }
       }
     } else if (key === 'cb') {
       const hike = t.chance(0.55);
@@ -477,14 +520,18 @@
       } else if (key === 'stock') {
         if (!S.holdings.length) { ev.title = '個股消息'; ev.head = '個股消息滿天飛'; ev.body = '你手上沒有股票，這些消息與你無關。'; }
         else {
-          const h = S.holdings[t.int(0, S.holdings.length - 1)];
-          const c = CASES[h.id];
-          let tpl;
-          if (c.truth === 'good' || c.exp.includes('priced')) tpl = HOLD_RIGHT[t.int(0, HOLD_RIGHT.length - 1)];
-          else tpl = SELL_RIGHT[['supply', 'credit', 'policy', 'margin'].find((k) => c.exp.includes(k))];
-          mult(h, tpl.shock);
           ev.title = '個股消息';
-          startDecision(S, { type: 'stock', hid: h.uid, tpl: tpl.id, right: HOLD_RIGHT.includes(tpl) ? 'hold' : 'sell' });
+          const waiting = S.holdings.filter((x) => !x.newsDone).sort((a, b) => a.newsDay - b.newsDay)[0];
+          if (waiting) startNews(S, waiting, waiting.news, false);
+          else {
+            const h = S.holdings[t.int(0, S.holdings.length - 1)];
+            const c = CASES[h.id];
+            let id;
+            if (booth(h) || (!h.broken && c.exp.includes('priced'))) id = HOLD_RIGHT[t.int(0, HOLD_RIGHT.length - 1)].id;
+            else if (h.broken) id = EXIT_GOOD[t.int(0, EXIT_GOOD.length - 1)].id;
+            else id = SELL_RIGHT[['supply', 'credit', 'policy', 'margin'].find((k) => c.exp.includes(k))].id;
+            startNews(S, h, id, false);
+          }
         }
       } else settleEvent(S, key, t, ev);
     } else if (sq.type === 'fate') {
@@ -518,13 +565,13 @@
     if (S.day >= DAYS && !S.settled) {
       S.settled = true;
       const lines = [];
+      // 收盤估值：市場終於把收費站剩下的租算進去；瓶頸解除的與陷阱打折
       for (const h of S.holdings) {
         const c = CASES[h.id];
-        if (!h.revealed) {
-          if (c.truth === 'good') { mult(h, 1.08); lines.push({ id: h.id, pct: 8 }); }
-          else { mult(h, T.fin ?? 0.7); lines.push({ id: h.id, pct: Math.round(((T.fin ?? 0.7) - 1) * 100) }); }
-          h.revealed = true; h.why = 'final';
-        }
+        const m = booth(h) ? (T.finGood ?? 1.3) : h.broken ? 0.85 : c.truth === 'reg' ? 0.85 : (T.fin ?? 0.7);
+        mult(h, m);
+        lines.push({ id: h.id, pct: Math.round((m - 1) * 100), broken: Boolean(h.broken) });
+        if (!h.revealed) { h.revealed = true; h.why = 'final'; }
       }
       S.final = { lines, nw: netWorth(S) };
     }
@@ -544,7 +591,7 @@
     }
     if (p.type === 'stock') {
       const h = S.holdings.find((x) => x.uid === p.hid);
-      const tpl = p.right === 'hold' ? HOLD_RIGHT.find((x) => x.id === p.tpl) : Object.values(SELL_RIGHT).find((x) => x.id === p.tpl);
+      const tpl = TPL(p.tpl);
       const rules = tpl.rules || (h ? CASES[h.id].rules : []);
       const m = a.id === p.right ? 'follow' : 'violate';
       return rules.map((k) => `${k}:${m}`);
@@ -564,7 +611,7 @@
   }
 
   window.GAME_RULES = {
-    DIFFS, setDifficulty(d) { nextDiff = DIFFS[d] ? d : 'normal'; },
+    DIFFS, setDifficulty(d) { nextDiff = DIFFS[d] ? d : 'normal'; }, TPL, EXIT_GOOD,
     START, DAYS, LOSE_AT, WIN_AT, PAYDAY, LOAN_RATE, MARGIN_LINE, RULES, SECTORS, CASES, BOARD, HOLD_RIGHT, SELL_RIGHT, RUIN,
     netWorth, holdVal, sizeFor,
     init(seed, t) {
@@ -619,6 +666,8 @@
         }
         ev.roll = die; ev.from = from;
         landOn(S, t, ev);
+        if (S.stage === 'roll' && S.holdings.some((x) => !x.newsDone && x.newsDay <= S.day)) ev.followup = true;
+        dueNews(S);
         S.last = ev;
         finishDay(S);
         S.nw = netWorth(S);
@@ -637,7 +686,9 @@
           const amt = sizeFor(S, a.id);
           S.cash = r1(S.cash - amt);
           S.uid += 1;
-          S.holdings.push({ uid: S.uid, id: p.id, cost: amt, value: amt, day: S.day, revealed: false, size: a.id });
+          const h = { uid: S.uid, id: p.id, cost: amt, value: amt, day: S.day, revealed: false, size: a.id };
+          planNews(S, h, t);
+          S.holdings.push(h);
           S.seen.push({ id: p.id, action: a.id, day: S.day, amt });
           ev.lines.push({ kind: 'info', text: `${a.id === 'big' ? '重押' : '小試'} ${c.name} ${amt} 萬。` });
         }
@@ -645,12 +696,14 @@
         const h = S.holdings.find((x) => x.uid === p.hid);
         entry.id = h?.id;
         if (h) {
+          const exit = EXIT_GOOD.some((x) => x.id === p.tpl);
+          reveal(S, h, p.tpl);
+          if (exit) h.broken = true;
           if (a.id === 'sell') { const got = sell(S, h); ev.lines.push({ kind: 'info', text: `賣出 ${CASES[h.id].name}，拿回 ${got} 萬。` }); }
           else {
-            if (p.right === 'hold') { mult(h, 1.3); ev.lines.push({ kind: 'good', text: `續抱 ${CASES[h.id].name}：物理沒變，幾天後股價回來，還多漲了一段。` }); }
-            else { mult(h, 0.5); reveal(S, h, p.tpl); ev.lines.push({ kind: 'bad', text: `續抱 ${CASES[h.id].name}：該出場的訊號沒聽，股價腰斬。` }); }
+            if (p.right === 'hold') { mult(h, T.holdUp ?? 1.15); ev.lines.push({ kind: 'good', text: `續抱 ${CASES[h.id].name}：物理沒變，幾天後股價回來，還多漲了一段。` }); }
+            else { mult(h, 0.5); ev.lines.push({ kind: 'bad', text: `續抱 ${CASES[h.id].name}：該出場的訊號沒聽，股價腰斬。` }); }
           }
-          if (p.right === 'sell') reveal(S, h, p.tpl);
         }
         marginCheck(S, ev);
       } else if (p.type === 'panic') {
@@ -658,7 +711,7 @@
           let got = 0; for (const h of S.holdings.slice()) got += sell(S, h);
           ev.lines.push({ kind: 'bad', text: `全部賣在恐慌的低點，拿回 ${r1(got)} 萬。` });
         } else {
-          for (const h of S.holdings) { if (CASES[h.id].truth === 'good') mult(h, 1.35); }
+          for (const h of S.holdings) { if (booth(h)) mult(h, 1.3); }
           ev.lines.push({ kind: 'info', text: '全部續抱。恐慌退潮後，物理完好的收費站漲回來；靠短缺或借錢撐著的，沒有回來。' });
         }
       } else if (p.type === 'ruin') {
@@ -680,9 +733,11 @@
       S.last = ev;
       S.pending = null;
       S.stage = 'roll';
+      dueNews(S);
+      if (S.stage === 'decide') ev.chained = true;
       finishDay(S);
       S.nw = netWorth(S);
-      S.clock = S.day;
+      S.clock = S.stage === 'decide' ? S.day - 1 : S.day;
       S.peak = Math.max(S.peak, S.nw);
     },
     status(S) {
@@ -690,7 +745,7 @@
       if (S.settled) return netWorth(S) >= S.win ? 'won' : 'lost';
       return 'playing';
     },
-    phase(S) { return S.day <= 8 ? 'early' : S.day <= 16 ? 'middle' : 'late'; },
+    phase(S) { return S.day <= 12 ? 'early' : S.day <= 24 ? 'middle' : 'late'; },
     progress(S) {
       const nw = netWorth(S);
       return 0.4 * (S.day / DAYS) + 0.6 * Math.max(0, Math.min(1, (nw - S.lose) / (S.win - S.lose)));

@@ -379,7 +379,9 @@ html[data-fast] *, html[data-fast] *::before { transition: none !important; anim
   #pflist .v { font-size: 1rem; }
   #pflist .empty { border-left: 0; }
   .flag { font-size: 1.3rem; letter-spacing: .15em; }
-  .headline { font-size: 1.45rem; }
+  .headline { font-size: 1.3rem; }
+  .ask small { display: none; }
+  .section { margin-top: .15rem; }
   .deck { font-size: 1rem; margin-bottom: .35rem; }
   .body { column-count: 1; font-size: 1rem; }
   .body p { margin-bottom: .3rem; }
@@ -411,3 +413,9 @@ html[data-fast] *, html[data-fast] *::before { transition: none !important; anim
   #goal { display: none; }
 }
 .hintnote { font-weight: 400; font-size: 1rem; color: var(--muted); }
+.also { margin: 0; }
+.earlier { border: 1px dashed var(--line); border-radius: .3rem; padding: .4rem .6rem; background: #f8f2e4; display: grid; gap: .35rem; }
+.earlier1 { padding: .3rem .6rem; border-radius: .3rem; background: #f3ecdc; }
+.vtag { margin-left: .5rem; padding: 0 .4rem; border-radius: .3rem; font-weight: 800; }
+.vtag.right { background: #dcebdc; color: var(--green); } .vtag.wrong { background: #f3d9d3; color: var(--red); } .vtag.neutral { background: #ece4d2; color: var(--muted); }
+.reveal details summary { cursor: pointer; color: var(--amber-ink); font-weight: 700; min-height: 1.6rem; }
