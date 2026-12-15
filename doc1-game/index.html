@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-TW" data-ga-turn="turn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>收費站大富翁：DOC-1 股市生存戰</title>
+<meta name="claude:search" content="一款像大富翁的股市生存遊戲：擲骰子在二十格棋盤上走 24 天，每天翻開一份報紙——虛構公司的新聞、機會、命運、財報、央行與銀行。照指揮官 DOC-1 理論基座判斷重押、小試或放過，遇到恐慌、信用收緊、新產能、政策翻轉、借錢與毀滅機器提案時做決定。淨值跌到 40 萬出局，撐完 24 天到 180 萬過關。有每日固定題目的今日挑戰與自由練習。">
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#18212c" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="收費站大富翁" />
+<meta name="application-name" content="收費站大富翁" />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="a-big" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><ellipse cx="24" cy="38" rx="13" ry="4.5"/><path d="M11 38v-6m26 6v-6"/><ellipse cx="24" cy="32" rx="13" ry="4.5"/><path d="M11 32v-6m26 6v-6"/><ellipse cx="24" cy="26" rx="13" ry="4.5"/><path d="M11 26v-6m26 6v-6"/><ellipse cx="24" cy="20" rx="13" ry="4.5"/><path d="M11 20v-6m26 6v-6"/><ellipse cx="24" cy="14" rx="13" ry="4.5" fill="currentColor" fill-opacity=".18"/></g></symbol>
+    <symbol id="a-small" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="24" cy="31" rx="12" ry="4.5"/><path d="M12 31v-5m24 5v-5"/><ellipse cx="24" cy="26" rx="12" ry="4.5" fill="currentColor" fill-opacity=".18"/></g></symbol>
+    <symbol id="a-pass" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="24" width="18" height="14" rx="2"/><path d="M8 20c6-12 26-12 32 0"/><path d="M40 20l-1-7m1 7l-7-1"/></g></symbol>
+    <symbol id="a-hold" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="10" r="4"/><path d="M24 14v26M15 20h18M9 30c2 7 8 10 15 10s13-3 15-10M9 30l-2 4m2-4l4 2m26-2l2 4m-2-4l-4 2"/></g></symbol>
+    <symbol id="a-sell" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M28 8H12v32h16"/><path d="M22 24h20m-6-6l6 6-6 6"/><circle cx="17" cy="24" r="1.6" fill="currentColor"/></g></symbol>
+    <symbol id="a-accept" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 38h18"/><path d="M30 8l8 8-18 18-10 2 2-10z"/><path d="M26 12l8 8"/></g></symbol>
+    <symbol id="a-reject" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h12v8l6 6v6H12v-6l6-6z"/><path d="M10 34h28v6H10z"/><path d="M16 40h16"/></g></symbol>
+    <symbol id="a-loan" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18L24 8l18 10z"/><path d="M10 22v14m10-14v14m8-14v14m10-14v14M6 40h36"/></g></symbol>
+    <symbol id="a-dice" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="6"/><g fill="currentColor" stroke="none"><circle cx="17" cy="17" r="2.6"/><circle cx="24" cy="24" r="2.6"/><circle cx="31" cy="31" r="2.6"/></g></g></symbol>
+    <symbol id="c-supply" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M3 20V10l5 3V10l5 3V10l5 3V4h3v16z"/></symbol>
+    <symbol id="c-price" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="8" cy="9" r="1.6"/></g></symbol>
+    <symbol id="c-margin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V14M10 20V9M16 20V12M22 20H2"/><path d="M4 8l6-4 6 4 5-3"/></g></symbol>
+    <symbol id="c-payer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7h16v13H3z"/><path d="M3 7l12-4v4"/><path d="M15 12h6v4h-6z"/></g></symbol>
+    <symbol id="c-debt" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 1 0-6l2-2a4 4 0 0 1 6 6l-1 1"/><path d="M14 10a4 4 0 0 1 0 6l-2 2a4 4 0 0 1-6-6l1-1"/></g></symbol>
+    <symbol id="c-time" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3c0 6 10 6 10 9s-10 3-10 9M17 3c0 6-10 6-10 9"/></g></symbol>
+    <symbol id="c-net" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M11 7l-5 9m7-9l5 9M7.5 18h9"/></g></symbol>
+    <symbol id="c-reg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8.5 13l-2 8 5.5-3 5.5 3-2-8"/></g></symbol>
+    <symbol id="c-crowd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5h18v11H9l-5 4v-4H3z"/><path d="M7 9h10M7 12h6" stroke-linecap="round"/></g></symbol>
+    <symbol id="booth" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M8 56h48"/><path d="M14 56V22h18v34"/><path d="M11 22l12-10 12 10"/><path d="M18 30h10v8H18z"/><path d="M32 40h28" stroke-width="4" stroke-linecap="round"/><path d="M38 40v-3m8 3v-3m8 3v-3"/></g></symbol>
+    <symbol id="pawn" viewBox="0 0 24 24"><path fill="currentColor" stroke="#18212c" stroke-width="1.4" d="M12 2.5a4 4 0 0 1 2.4 7.2c1.6 1 2.6 2.7 2.6 4.8H7c0-2.1 1-3.8 2.6-4.8A4 4 0 0 1 12 2.5zM6 16h12l1.5 5h-15z"/></symbol>
+  </defs>
+</svg>
+
+<section data-ga-run-ready class="ga-panel ready" hidden>
+  <img class="readylogo" src="icons/icon-192.png" alt="" width="64" height="64" />
+  <h2>收費站大富翁：DOC-1 股市生存戰</h2>
+  <p data-ga-goal>撐過 24 天、淨值到 180 萬過關；跌到 40 萬就出局。</p>
+  <ul class="howto">
+    <li>擲骰子在棋盤上走，每天翻開一份報紙：公司新聞、機會、命運、財報、央行、銀行。</li>
+    <li>公司的真相藏在報導裡，要等信用收緊、新產能、政策翻轉或財報那天才揭曉。</li>
+    <li>對錯照 DOC-1 判：誰是收費站、誰在付錢、價格算進去沒、出場只認三條件、別碰毀滅機器。</li>
+  </ul>
+  <div class="toggles diffs" role="group" aria-label="選擇難度">
+    <button type="button" class="diff" data-diff="easy" aria-pressed="false">入門<small>到 140 萬・跌到 30 出局・決定後馬上公布真相</small></button>
+    <button type="button" class="diff" data-diff="normal" aria-pressed="true">標準<small>到 180 萬・跌到 40 出局</small></button>
+    <button type="button" class="diff" data-diff="hard" aria-pressed="false">高手<small>到 200 萬・跌到 50 出局</small></button>
+  </div>
+  <div class="toggles modes" role="group" aria-label="選擇玩法">
+    <button type="button" class="mode" data-mode="daily" aria-pressed="true">今日挑戰<small id="dailylabel">今天大家同一副牌</small></button>
+    <button type="button" class="mode" data-mode="free" aria-pressed="false">自由練習<small>每局換一副牌</small></button>
+  </div>
+  <p id="rules"></p>
+  <button class="ga-button primary" type="button" data-ga-ui="start">開始</button>
+</section>
+
+<section id="menu" class="ga-panel" hidden>
+  <h2>已暫停</h2>
+  <button class="ga-button primary" type="button" data-ga-ui="resume">繼續</button>
+  <button class="ga-button" type="button" data-ga-ui="reset">重來</button>
+</section>
+
+<div id="app">
+  <header id="hud">
+    <div class="brand">
+      <svg class="logo" aria-hidden="true"><use href="#booth"/></svg>
+      <div>
+        <h1 data-ga-copy="title">收費站大富翁</h1>
+        <p class="tagline" data-ga-copy="subtitle">DOC-1 股市生存戰</p>
+      </div>
+    </div>
+    <p id="goal" data-ga-goal data-ga-hud="critical">撐過 24 天、淨值到 180 萬過關；跌到 40 萬出局。</p>
+    <div id="dayblock" data-ga-hud="status">
+      <span id="dayno">第 0／24 天</span>
+      <span class="daybar" aria-hidden="true"><i id="dayfill"></i></span>
+      <span id="modelabel"></span>
+    </div>
+    <div id="networth" data-ga-hud="critical" data-ga-meter="nw" data-ga-min="0" data-ga-max="300"
+         data-ga-threshold="40" data-ga-fail="below" data-ga-level="ok"
+         data-ga-deadline="clock" data-ga-due="24" data-ga-target="180" aria-describedby="dayno">
+      <div class="nwline"><span data-ga-meter-label>淨值</span> <span><strong id="nwval">100</strong><span class="unit"> 萬</span><span class="target">／目標 180</span></span></div>
+      <div class="bar" aria-hidden="true"><i class="fill" id="nwfill"></i><i class="mark lose"></i><i class="mark win"></i></div>
+      <div class="wallet"><span>現金 <b id="cashval">100</b></span><span>持股 <b id="stockval">0</b></span><span id="debtwrap">借款 <b id="debtval">0</b></span></div>
+      <span id="nwwarn" data-ga-warning hidden></span>
+    </div>
+    <button id="pause" class="ga-button" type="button">暫停</button>
+  </header>
+
+  <main id="world" data-ga-world data-ga-world-surface>
+    <section id="boardcol">
+      <div id="board" aria-label="棋盤">
+        <div id="boardcenter">
+          <svg class="centerlogo" aria-hidden="true"><use href="#booth"/></svg>
+          <p class="bigday" id="bigday">開市日</p>
+          <p class="rollinfo" id="rollinfo">頭版先登一家公司</p>
+          <div id="die" class="die" aria-hidden="true"></div>
+        </div>
+        <i id="pawn" class="pawn" aria-hidden="true"><svg><use href="#pawn"/></svg></i>
+      </div>
+      <ol id="strip" aria-hidden="true"></ol>
+      <section id="portfolio" aria-label="你的持股">
+        <h3>你的持股 <span id="pfcount"></span></h3>
+        <ul id="pflist"></ul>
+      </section>
+    </section>
+
+    <section id="paper-col">
+      <article id="paper" class="paper" aria-live="polite">
+        <header class="masthead">
+          <span class="flag">收費站日報</span>
+          <span class="dateline" id="dateline">開市特刊</span>
+        </header>
+        <div id="ticker" aria-hidden="true"><div class="tape" id="tape"></div></div>
+        <p class="section" id="section"></p>
+        <h2 class="headline" id="headline"></h2>
+        <p class="deck" id="deck"></p>
+        <div id="result" data-ga-feedback role="status" aria-live="polite" hidden></div>
+        <div class="body" id="pbody"></div>
+        <p class="ask" id="ask"></p>
+      </article>
+      <div id="choices" aria-label="你的決定"></div>
+    </section>
+  </main>
+
+  <section id="end" hidden>
+    <div class="endcard">
+      <div class="endleft">
+        <svg id="emblem" class="emblem" viewBox="0 0 200 140" aria-hidden="true"></svg>
+        <h2 id="endtitle"></h2>
+        <p id="endcap"></p>
+        <p id="endcause" class="cause"></p>
+        <div class="endbtns">
+          <button id="again" class="ga-button primary" type="button" data-ga-ui="restart" data-ga-restart="daily">再挑戰今日這一局</button>
+          <button id="againfree" class="ga-button" type="button" data-ga-restart="free">自由練習：換一副牌</button>
+          <button id="end-reset" class="ga-button" type="button" hidden>回到開頭</button>
+        </div>
+        <div class="enddiffs" role="group" aria-label="下一局的難度">
+          <span>下一局難度：</span>
+          <button type="button" class="diff" data-diff="easy" aria-pressed="false">入門 140</button>
+          <button type="button" class="diff" data-diff="normal" aria-pressed="true">標準 180</button>
+          <button type="button" class="diff" data-diff="hard" aria-pressed="false">高手 200</button>
+        </div>
+        <div id="endlesson"></div>
+      </div>
+      <div class="endright">
+        <h3>這一局，你照 DOC-1 判斷的紀錄</h3>
+        <ul id="scorecard"></ul>
+        <h3>你在報上看過的公司，真相是</h3>
+        <ul id="review"></ul>
+        <blockquote class="manifesto">趁矛盾剛浮現、市場還沒定價，買進印不出來的稀缺。信用可以把價格推上去，但真正的稀缺，是付錢的人用自己賺來的錢買單。<cite>DOC-1 零・宣言</cite></blockquote>
+        <section data-ga-history-container hidden></section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="ga-kernel.js"></script>
+<script src="rules.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
