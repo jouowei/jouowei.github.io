@@ -1,5 +1,5 @@
 // 離線快取：裝到手機後，沒有網路也能玩。改版時把 VERSION 加一，舊快取會被清掉。
-const VERSION = 'doc1-game-v3';
+const VERSION = 'doc1-game-v4';
 const FILES = ['./', './index.html', './style.css', './main.js', './rules.js', './ga-kernel.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });

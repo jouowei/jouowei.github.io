@@ -1,7 +1,7 @@
 {
   "name": "收費站大富翁：DOC-1 股市生存戰",
   "short_name": "收費站大富翁",
-  "description": "像大富翁一樣擲骰子走 24 天，照 DOC-1 判斷報紙上的公司與事件，在股市裡活下來。",
+  "description": "像大富翁一樣擲骰子走 36 天，照 DOC-1 判斷報紙上的公司與事件，在股市裡活下來。",
   "lang": "zh-TW",
   "start_url": "./index.html",
   "scope": "./",
